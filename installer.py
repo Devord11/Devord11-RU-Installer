@@ -13,7 +13,7 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageTk
 
@@ -22,6 +22,7 @@ import self_update
 import themes
 import ui_kit
 import updater
+from release_notes_dialog import ReleaseNotesDialog
 from theme_dialog import ThemeDialog
 from ui_kit import (
     HazardStripe,
@@ -154,6 +155,17 @@ class GameCard(tk.Frame):
             head, text="", font=font(8), bg=Palette.CARD, fg=Palette.MUTED
         )
         self.latest_label.pack(side="left", padx=(px(8), 0))
+        self.notes_btn = RoundedButton(
+            head,
+            "Что нового",
+            kind="secondary",
+            icon="notes",
+            command=self._on_notes,
+            bg=Palette.CARD,
+            height=30,
+            text_size=8,
+        )
+        self.notes_btn.pack(side="right", padx=(px(8), 0))
 
         self.desc_label = tk.Label(
             self,
@@ -330,10 +342,14 @@ class GameCard(tk.Frame):
         self.change_btn.command = self._on_choose_dir
         self.font_btn.command = self._on_font
         self.repo_btn.command = self._on_repo
+        self.notes_btn.command = self._on_notes
         self.cancel_btn.command = self._on_cancel
 
     def _on_font(self) -> None:
         self.app.install_font_dialog(self.pack_key)
+
+    def _on_notes(self) -> None:
+        self.app.open_release_notes(self.pack_key)
 
     def _on_cancel(self) -> None:
         self.app.cancel_install(self.pack_key)
@@ -402,6 +418,7 @@ class GameCard(tk.Frame):
                 self.font_btn.grid_remove()
         self.font_btn.set_disabled(busy or not game_dir)
         self.repo_btn.set_disabled(False)
+        self.notes_btn.set_disabled(not has_latest or busy)
 
     def refresh(self, state: dict) -> None:
         new_dir = state.get("game_dir")
@@ -590,7 +607,34 @@ class InstallerApp:
         self.root.geometry(f"{w}x{h}+{x}+{y}")
         self.root.minsize(px(920), px(600))
         set_icon(self.root)
+        self._configure_scrollbar_style()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    def _configure_scrollbar_style(self) -> None:
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        thumb = blend_hex(Palette.PANEL, Palette.TEXT_DIM, 0.22)
+        thumb_hover = blend_hex(thumb, Palette.TEXT_DIM, 0.25)
+        thumb_pressed = blend_hex(thumb, Palette.ACCENT, 0.45)
+        style.configure(
+            "Dark.Vertical.TScrollbar",
+            troughcolor=Palette.PANEL,
+            background=thumb,
+            bordercolor=Palette.PANEL,
+            lightcolor=thumb,
+            darkcolor=thumb,
+            arrowcolor=Palette.PANEL,
+            relief="flat",
+            borderwidth=0,
+            arrowsize=0,
+        )
+        style.map(
+            "Dark.Vertical.TScrollbar",
+            background=[("active", thumb_hover), ("pressed", thumb_pressed)],
+        )
 
     def _build_ui(self) -> None:
         for row in range(4):
@@ -1299,6 +1343,7 @@ class InstallerApp:
             except tk.TclError:
                 pass
         self.root.configure(bg=Palette.BG)
+        self._configure_scrollbar_style()
         self.cards.clear()
         self._build_ui()
         self._refresh_all_local()
@@ -1363,6 +1408,27 @@ class InstallerApp:
             webbrowser.open(f"https://github.com/{pack.repo}", new=2)
         except Exception:
             pass
+
+    def open_release_notes(self, key: str) -> None:
+        release = self._latest_releases.get(key)
+        if release is None:
+            self._show_toast("Описание релиза появится после проверки обновлений")
+            return
+        pack = updater.PACKS[key]
+        data = {
+            "tag": release.tag,
+            "title": release.title,
+            "published_at": release.published_at,
+            "body": release.body,
+            "html_url": release.html_url,
+            "prerelease": release.prerelease,
+        }
+        ReleaseNotesDialog(
+            self.root,
+            pack.name,
+            release.repo or pack.repo,
+            data,
+        ).show()
 
     def _show_toast(self, message: str) -> None:
         self._hide_toast()

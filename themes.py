@@ -301,8 +301,8 @@ _CLEAN = _derive(
 THEMES: dict[str, dict] = {
     "classic": {
         "id": "classic",
-        "name": "GameRu",
-        "description": "Тёмно-синяя классика GameRu",
+        "name": "Классическая",
+        "description": "Тёмно-синяя классика оформления",
         "palette": dict(_CLASSIC),
         "font": "Segoe UI",
         "radius": 9,

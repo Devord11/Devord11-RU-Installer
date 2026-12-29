@@ -28,7 +28,7 @@ WORK = Path(tempfile.mkdtemp(prefix="ru_selfupd_work_"))
 # --------------------------------------------------------------------------- #
 # 1. Версии
 # --------------------------------------------------------------------------- #
-assert self_update.APP_VERSION == "1.0.0"
+assert self_update.APP_VERSION == "1.0.1"
 assert self_update.UPDATE_REPO == "Devord11/Devord11-RU-Installer"
 assert self_update.parse_version("v1.2.3") == (1, 2, 3)
 assert self_update.parse_version("1.0.0") == (1, 0, 0)

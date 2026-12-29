@@ -34,7 +34,7 @@ def font(size: int, weight: str = "normal", family: str | None = None):
 
 class Palette:
     THEME_ID = "classic"
-    THEME_NAME = "GameRu"
+    THEME_NAME = "Классическая"
     RADIUS = 9
     HAZARD = False
     HAZARD_BG = "#23262f"
@@ -342,6 +342,20 @@ def draw_glyph(canvas: tk.Canvas, name: str, cx: float, cy: float, color: str) -
             cx + k * 0.25, cy - k * 0.85, cx - k * 0.25, cy + k * 0.85,
             fill=color, width=w, capstyle="round",
         )
+    elif name == "notes":
+        k = px(4.5)
+        w = max(2, px(1.6))
+        canvas.create_line(
+            cx - k * 0.65, cy - k, cx + k * 0.65, cy - k,
+            cx + k * 0.65, cy + k, cx - k * 0.65, cy + k,
+            cx - k * 0.65, cy - k,
+            fill=color, width=w, joinstyle="round", capstyle="round",
+        )
+        for row_y in (-0.36, 0.0, 0.36):
+            canvas.create_line(
+                cx - k * 0.25, cy + k * row_y, cx + k * 0.32, cy + k * row_y,
+                fill=color, width=max(1, w - 1), capstyle="round",
+            )
     elif name == "chevron_right":
         k = px(4)
         w = max(2, px(1.8))
