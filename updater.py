@@ -126,6 +126,24 @@ PACKS: dict[str, PackConfig] = {
             "changelog.txt",
         ),
     ),
+    "ghpc": PackConfig(
+        key="ghpc",
+        name="Gunner, HEAT, PC!",
+        repo="Devord11/Gunner-HEAT-PC-Russian-language-pack",
+        exe_name="GHPC.exe",
+        description="Русификатор интерфейса и реплик Gunner, HEAT, PC!",
+        requires_font=True,
+        font_filename="arialuni_sdf_u2019",
+        font_source_repo="bbepis/XUnity.AutoTranslator",
+        font_release_tag="v5.6.4",
+        extra_uninstall_paths=(
+            "BepInEx",
+            "winhttp.dll",
+            "doorstop_config.ini",
+            ".doorstop_version",
+            "changelog.txt",
+        ),
+    ),
 }
 
 

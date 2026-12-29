@@ -10,6 +10,7 @@
 
 - **People Playground** — [Devord11/People-Playground-Russian-language-pack](https://github.com/Devord11/People-Playground-Russian-language-pack)
 - **Sprocket** — [Devord11/Sprocket-Russian-language-pack](https://github.com/Devord11/Sprocket-Russian-language-pack)
+- **Gunner, HEAT, PC!** — [Devord11/Gunner-HEAT-PC-Russian-language-pack](https://github.com/Devord11/Gunner-HEAT-PC-Russian-language-pack)
 
 Список пополняется по мере выхода новых русификаторов.
 
@@ -17,7 +18,7 @@
 
 [**Скачать последнюю версию (Devord11-RU-Installer.exe)**](https://github.com/Devord11/Devord11-RU-Installer/releases/latest)
 
-Текущая версия — **1.0.1**. Файл не требует установки: запустите `Devord11-RU-Installer.exe` и следуйте подсказкам.
+Текущая версия — **1.0.2**. Файл не требует установки: запустите `Devord11-RU-Installer.exe` и следуйте подсказкам.
 При запуске установщик сам проверяет наличие новых версий и может обновиться в один клик.
 
 ## Что умеет
@@ -29,7 +30,7 @@
   сверяет SHA-256 и устанавливает файлы.
 - **Прогресс установки** по этапам (скачивание в МБ и %, проверка, распаковка, установка) и **отмена** в любой момент.
 - **«Удалить»** — удаляет файлы русификатора из папки игры (с подтверждением; игра должна быть закрыта).
-- Для игр, которым нужен отдельный шрифт (сейчас — **People Playground**), проверяет наличие `arialuni_sdf_u2019`:
+- Для игр, которым нужен отдельный шрифт (сейчас — **People Playground** и **Gunner, HEAT, PC!**), проверяет наличие `arialuni_sdf_u2019`:
   если его нет, показывает предупреждение и кнопку **«Установить шрифт…»** (выберите ZIP/7z-архив
   `TMP_Font_AssetBundles` из релиза XUnity.AutoTranslator 5.5.0).
   Если 7-Zip установлен, шрифт может скачаться автоматически.

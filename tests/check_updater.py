@@ -24,6 +24,12 @@ WORK = Path(tempfile.mkdtemp(prefix="ru_updater_work_"))
 
 PP = updater.PACKS["people_playground"]
 SP = updater.PACKS["sprocket"]
+GHPC = updater.PACKS["ghpc"]
+assert GHPC.repo == "Devord11/Gunner-HEAT-PC-Russian-language-pack"
+assert GHPC.exe_name == "GHPC.exe" and GHPC.requires_font
+assert GHPC.font_filename == "arialuni_sdf_u2019"
+assert GHPC.font_source_repo == "bbepis/XUnity.AutoTranslator" and GHPC.font_release_tag == "v5.6.4"
+assert updater.pack_for_repo("https://github.com/Devord11/Gunner-HEAT-PC-Russian-language-pack") is GHPC
 
 
 def make_zip(path: Path, files: dict[str, bytes]) -> Path:
@@ -329,6 +335,41 @@ assert not (sp_dir / "winhttp.dll").exists()
 assert (sp_dir / "unrelated.txt").read_text(encoding="utf-8") == "keep me"
 assert updater.installed_state(SP, sp_dir).installed is False
 print("4. Sprocket OK")
+
+# --------------------------------------------------------------------------- #
+# 4b. Gunner, HEAT, PC!: установка, шрифт, удаление
+# --------------------------------------------------------------------------- #
+ghpc_archive = make_zip(
+    WORK / "GHPC-RU-v0.1.0.zip",
+    {
+        "BepInEx/config/AutoTranslatorConfig.ini": b"Endpoint=\r\n",
+        "BepInEx/Translation/ru/Text/main.txt": "Hello=Привет GHPC\n".encode("utf-8"),
+        "winhttp.dll": b"winhttp-ghpc",
+        "doorstop_config.ini": b"doorstop-ghpc",
+        ".doorstop_version": b"5.4.23.6",
+        "changelog.txt": b"changes",
+    },
+)
+ghpc_dir = make_game_dir("ghpc", "GHPC.exe")
+res_ghpc = updater.install_from_archive(
+    GHPC, ghpc_dir, ghpc_archive,
+    tag="v0.1.0", expected_sha256=sha256_of(ghpc_archive),
+    allow_font_download=False, font_archive_path=font_zip,
+)
+assert res_ghpc.tag == "v0.1.0" and res_ghpc.version == "0.1.0"
+assert res_ghpc.font_installed is True and res_ghpc.warnings == [], res_ghpc
+assert (ghpc_dir / "arialuni_sdf_u2019").read_bytes() == b"FONT-DATA-2019"
+assert (ghpc_dir / "BepInEx/Translation/ru/Text/main.txt").read_text(encoding="utf-8") == "Hello=Привет GHPC\n"
+assert (ghpc_dir / "unrelated.txt").read_text(encoding="utf-8") == "keep me"
+ghpc_state = updater.installed_state(GHPC, ghpc_dir)
+assert ghpc_state.installed and ghpc_state.managed and ghpc_state.tag == "v0.1.0"
+ghpc_removed = updater.uninstall_pack(GHPC, ghpc_dir)
+assert "arialuni_sdf_u2019" in ghpc_removed, ghpc_removed
+assert not (ghpc_dir / "BepInEx").exists() and not (ghpc_dir / "winhttp.dll").exists()
+assert not (ghpc_dir / "arialuni_sdf_u2019").exists()
+assert (ghpc_dir / "unrelated.txt").is_file() and (ghpc_dir / "GHPC.exe").is_file()
+assert updater.installed_state(GHPC, ghpc_dir).installed is False
+print("4b. GHPC OK")
 
 # --------------------------------------------------------------------------- #
 # 5. Ручная установка (без манифеста) и удаление по известным путям
