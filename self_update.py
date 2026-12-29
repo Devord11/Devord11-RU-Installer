@@ -21,7 +21,7 @@ from pathlib import Path
 
 import updater
 
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 UPDATE_REPO = "Devord11/Devord11-RU-Installer"
 RELEASES_PAGE = f"https://github.com/{UPDATE_REPO}/releases"
 USER_AGENT = "Devord11-RU-Installer"

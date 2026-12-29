@@ -22,6 +22,7 @@ import self_update
 import themes
 import ui_kit
 import updater
+from font_dialog import FontHelpDialog
 from release_notes_dialog import ReleaseNotesDialog
 from theme_dialog import ThemeDialog
 from ui_kit import (
@@ -494,12 +495,13 @@ class GameCard(tk.Frame):
         elif state.get("warning") or state.get("font_missing"):
             if state.get("font_missing"):
                 text = (
-                    "Нужен файл шрифта arialuni_sdf_u2019 — без него часть заглавных букв в игре "
-                    "будет квадратиками. Нажмите «Установить шрифт…» и выберите ZIP-архив "
-                    "TMP_Font_AssetBundles из релиза XUnity.AutoTranslator 5.5.0."
+                    f"Для перевода нужен шрифт {self.pack_cfg.font_filename}: без него часть заглавных "
+                    "русских букв будет квадратиками. Нажмите «Установить шрифт…» — откроется "
+                    "пошаговая инструкция и выбор архива."
                 )
-                if state.get("warning"):
-                    text += " " + state["warning"]
+                warning = str(state.get("warning") or "")
+                if warning and "шрифт" not in warning.lower():
+                    text += " " + warning
             else:
                 text = state["warning"]
             self.message_label.configure(text=text, fg=Palette.BANNER_TEXT)
@@ -560,6 +562,7 @@ class InstallerApp:
         self._workers: dict[str, dict] = {}
         self._cancel_flags: dict[str, dict] = {}
         self._polling = False
+        self._installer_notes_loading = False
         self._hazard_bar: HazardStripe | None = None
 
         for key, pack in updater.PACKS.items():
@@ -761,6 +764,17 @@ class InstallerApp:
         RoundedButton(
             footer, "Закрыть", kind="secondary", command=self._on_close, bg=Palette.BG, height=36, text_size=9
         ).pack(side="right")
+        self.installer_notes_btn = RoundedButton(
+            footer,
+            "Что нового",
+            kind="secondary",
+            icon="notes",
+            command=self._open_installer_notes,
+            bg=Palette.BG,
+            height=34,
+            text_size=8,
+        )
+        self.installer_notes_btn.pack(side="right", padx=(0, px(10)))
         self.version_label = tk.Label(
             footer, text=f"Версия {self_update.APP_VERSION}", font=font(8), bg=Palette.BG, fg=Palette.MUTED
         )
@@ -973,7 +987,7 @@ class InstallerApp:
     def install_font_dialog(self, key: str) -> None:
         pack = updater.PACKS[key]
         state = self.states[key]
-        if state.get("busy"):
+        if state.get("busy") or not pack.requires_font:
             return
         game_dir = state.get("game_dir")
         if not game_dir or not Path(game_dir).is_dir():
@@ -981,6 +995,29 @@ class InstallerApp:
             game_dir = self.states[key].get("game_dir")
             if not game_dir:
                 return
+        archive_name = pack.font_archive_name or "TMP_Font_AssetBundles.zip"
+        release_version = pack.font_release_tag.lstrip("vV") or "—"
+        FontHelpDialog(
+            self.root,
+            game_name=pack.name,
+            font_filename=pack.font_filename,
+            release_version=release_version,
+            archive_name=archive_name,
+            releases_url=updater.font_releases_url(pack),
+            game_dir=game_dir,
+            exe_name=pack.exe_name,
+            on_open_folder=lambda: icore.open_folder(game_dir),
+            on_choose_archive=lambda: self._choose_font_archive(key),
+        ).show()
+
+    def _choose_font_archive(self, key: str) -> bool:
+        pack = updater.PACKS[key]
+        state = self.states[key]
+        if state.get("busy"):
+            return False
+        game_dir = state.get("game_dir")
+        if not game_dir or not Path(game_dir).is_dir():
+            return False
         try:
             selected = filedialog.askopenfilename(
                 parent=self.root,
@@ -990,10 +1027,10 @@ class InstallerApp:
         except tk.TclError:
             selected = ""
         if not selected:
-            return
+            return False
         if not Path(selected).is_file():
             self._set_error(key, "Файл архива шрифта не найден.")
-            return
+            return False
         state["busy"] = True
         state["busy_label"] = "Установка шрифта…"
         state["cancelling"] = False
@@ -1027,6 +1064,7 @@ class InstallerApp:
                 self._worker_queue.put(("font", key, False, ("error", f"Непредвиденная ошибка: {exc}")))
 
         threading.Thread(target=worker, daemon=True).start()
+        return True
 
     def _on_close(self) -> None:
         busy = [key for key, state in self.states.items() if state.get("busy")]
@@ -1158,6 +1196,13 @@ class InstallerApp:
                     state["message"] = ""
                     state["error"] = str(payload or "Не удалось установить шрифт")
                 self._refresh_all_local()
+        elif kind == "installer_notes":
+            _, ok, payload = message
+            self._installer_notes_loading = False
+            if not ok:
+                self._show_toast(f"Не удалось загрузить изменения: {payload}")
+                return
+            self._show_installer_notes(payload)
         elif kind == "selfcheck":
             _, ok, payload = message
             self._self_state["checking"] = False
@@ -1184,6 +1229,38 @@ class InstallerApp:
                 self._render_self_update()
 
     # ----------------------------- самообновление ----------------------------- #
+    def _open_installer_notes(self) -> None:
+        if self._installer_notes_loading:
+            return
+        self._installer_notes_loading = True
+        self._show_toast("Загружаем изменения установщика…")
+
+        def worker() -> None:
+            try:
+                release = self_update.fetch_latest_update()
+                self._worker_queue.put(("installer_notes", True, release))
+            except Exception as exc:  # noqa: BLE001
+                self._worker_queue.put(("installer_notes", False, str(exc)))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _show_installer_notes(self, release) -> None:
+        self._hide_toast()
+        data = {
+            "tag": release.tag,
+            "title": release.title,
+            "published_at": release.published_at,
+            "body": release.notes,
+            "html_url": release.html_url,
+            "prerelease": False,
+        }
+        ReleaseNotesDialog(
+            self.root,
+            "Установщик русификаторов Devord11",
+            self_update.UPDATE_REPO,
+            data,
+        ).show()
+
     def _start_self_update_check(self) -> None:
         state = self._self_state
         if state.get("checking") or state.get("downloading"):

@@ -29,6 +29,27 @@ assert GHPC.repo == "Devord11/Gunner-HEAT-PC-Russian-language-pack"
 assert GHPC.exe_name == "GHPC.exe" and GHPC.requires_font
 assert GHPC.font_filename == "arialuni_sdf_u2019"
 assert GHPC.font_source_repo == "bbepis/XUnity.AutoTranslator" and GHPC.font_release_tag == "v5.6.4"
+assert GHPC.font_archive_name == "TMP_Font_AssetBundles_2026-12-01.7z"
+assert PP.font_release_tag == "v5.5.0" and PP.font_archive_name == "TMP_Font_AssetBundles_2025-12-08.7z"
+assert updater.font_releases_url(GHPC) == "https://github.com/bbepis/XUnity.AutoTranslator/releases"
+assert updater.font_releases_url("sprocket") == ""
+assert "5.6.4" in updater._font_missing_message(GHPC) and "2026-12-01.7z" in updater._font_missing_message(GHPC)
+assert "5.5.0" in updater._font_missing_message(PP) and "TMP_Font_AssetBundles_2025-12-08.7z" in updater._font_missing_message(PP)
+assert "7-zip.org" in updater._font_missing_message(PP)
+# без 7-Zip ошибка подсказывает официальный сайт и ручной способ
+_orig_find_7zip = updater._find_7zip
+updater._find_7zip = lambda: None
+try:
+    _dummy7z = WORK / "font_without_7zip.7z"
+    _dummy7z.write_bytes(b"7z")
+    try:
+        updater.extract_font_from_archive(_dummy7z, "arialuni_sdf_u2019", WORK)
+        raise AssertionError("ожидалась ошибка про 7-Zip")
+    except updater.InstallError as exc:
+        _msg = str(exc)
+        assert "https://www.7-zip.org/" in _msg and "вручную" in _msg, _msg
+finally:
+    updater._find_7zip = _orig_find_7zip
 assert updater.pack_for_repo("https://github.com/Devord11/Gunner-HEAT-PC-Russian-language-pack") is GHPC
 
 

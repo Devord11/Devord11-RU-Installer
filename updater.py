@@ -88,6 +88,7 @@ class PackConfig:
     font_filename: str = ""
     font_source_repo: str = ""
     font_release_tag: str = ""
+    font_archive_name: str = ""
     # Файлы/папки, которые удаляются при удалении русификатора без манифеста
     extra_uninstall_paths: tuple[str, ...] = ()
 
@@ -103,6 +104,7 @@ PACKS: dict[str, PackConfig] = {
         font_filename="arialuni_sdf_u2019",
         font_source_repo="bbepis/XUnity.AutoTranslator",
         font_release_tag="v5.5.0",
+        font_archive_name="TMP_Font_AssetBundles_2025-12-08.7z",
         extra_uninstall_paths=(
             "BepInEx",
             "winhttp.dll",
@@ -136,6 +138,7 @@ PACKS: dict[str, PackConfig] = {
         font_filename="arialuni_sdf_u2019",
         font_source_repo="bbepis/XUnity.AutoTranslator",
         font_release_tag="v5.6.4",
+        font_archive_name="TMP_Font_AssetBundles_2026-12-01.7z",
         extra_uninstall_paths=(
             "BepInEx",
             "winhttp.dll",
@@ -726,14 +729,24 @@ def _find_7zip() -> str | None:
     return None
 
 
+def font_releases_url(pack: PackConfig | str) -> str:
+    """Ссылка на страницу релизов репозитория со шрифтом (XUnity.AutoTranslator)."""
+    pack = get_pack(pack)
+    if not pack.font_source_repo:
+        return ""
+    return f"https://github.com/{pack.font_source_repo}/releases"
+
+
 def _font_missing_message(pack: PackConfig) -> str:
-    source = ""
     if pack.font_source_repo and pack.font_release_tag:
-        source = (
-            f" Скачайте TMP_Font_AssetBundles из релиза {pack.font_release_tag} "
-            f"репозитория {pack.font_source_repo} и положите {pack.font_filename} в корень папки игры."
+        archive = pack.font_archive_name or "TMP_Font_AssetBundles"
+        version = pack.font_release_tag.lstrip("vV")
+        return (
+            f"Нужен шрифт {pack.font_filename}: скачайте {archive} из релиза {version} "
+            f"репозитория {pack.font_source_repo} и положите {pack.font_filename} в корень папки игры. "
+            f"7-Zip для .7z-архивов: https://www.7-zip.org/"
         )
-    return f"Файл шрифта {pack.font_filename} не найден в папке игры.{source}"
+    return f"Файл шрифта {pack.font_filename} не найден в папке игры."
 
 
 def extract_font_from_archive(archive_path: str | Path, font_filename: str, game_dir: str | Path) -> Path:
@@ -762,7 +775,10 @@ def extract_font_from_archive(archive_path: str | Path, font_filename: str, game
     if suffix == ".7z":
         seven = _find_7zip()
         if not seven:
-            raise InstallError("Для распаковки архива шрифта нужен установленный 7-Zip.")
+            raise InstallError(
+                "Для распаковки архива шрифта нужен 7-Zip. Скачайте его с официального сайта "
+                "https://www.7-zip.org/ или установите шрифт вручную по инструкции из окна «Установить шрифт…»."
+            )
         with tempfile.TemporaryDirectory(prefix="ru_font_") as tmp:
             command = [seven, "e", str(archive), font_filename, f"-o{tmp}", "-y"]
             try:
@@ -825,8 +841,9 @@ def ensure_font(
     asset = candidates[0]
     if asset.name.lower().endswith(".7z") and _find_7zip() is None:
         return False, (
-            "Шрифт не установлен автоматически: архив TMP_Font_AssetBundles доступен в формате 7z, "
-            "а 7-Zip на компьютере не найден. " + _font_missing_message(pack)
+            "Шрифт не установлен автоматически: архив TMP_Font_AssetBundles в формате 7z, "
+            "а 7-Zip не найден. Скачайте его с https://www.7-zip.org/ или установите шрифт вручную "
+            "по инструкции из окна «Установить шрифт…». " + _font_missing_message(pack)
         )
     try:
         with tempfile.TemporaryDirectory(prefix="ru_font_dl_") as tmp:
